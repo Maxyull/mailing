@@ -217,6 +217,11 @@ l'activité des 14 derniers jours en histogramme.
 Elle se rafraîchit seule chaque minute, sauf pendant que vous remplissez un
 champ.
 
+La création de campagne vit sur sa propre page, `/campagnes/nouvelle`, pour que
+l'accueil ne montre que des chiffres. Elle **pré-remplit les consignes de la
+dernière campagne** : elles portent des arbitrages déjà tranchés, et repartir
+d'un champ vide les fait reperdre à chaque fois.
+
 ---
 
 ## Ce que « personnalisé » veut dire, et ses limites
