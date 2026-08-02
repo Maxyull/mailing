@@ -278,5 +278,9 @@ messages et les réglages restent hors du dépôt.
 
 ## Licence
 
-Aucune licence déclarée : tous droits réservés. Ouvrez une issue si vous
-souhaitez l'utiliser.
+[MIT](LICENSE). Faites-en ce que vous voulez, y compris commercialement, en
+gardant la mention de copyright. Le logiciel est fourni sans garantie.
+
+⚠️ La licence couvre le code, pas votre usage : la conformité de vos envois
+reste votre responsabilité, et les garde-fous décrits plus haut ne remplacent
+pas une lecture attentive avant d'envoyer.
