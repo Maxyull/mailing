@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block titre %}Message pour {{ destinataire.email }}{% endblock %}
+{% block contenu %}
+<h1>Message etape {{ message.etape }}</h1>
+<p class="sous">
+  <a href="/campagnes/{{ campagne.id }}">{{ campagne.nom }}</a> &middot;
+  {{ destinataire.nom }} &middot; {{ destinataire.email }} &middot;
+  <span class="etat {{ message.statut }}">{{ message.statut }}</span>
+  <span class="mini doux">redige par {{ message.origine }}</span>
+</p>
+
+{% for b in bloquants %}<div class="info" style="border-color:var(--alerte)">bloquant : {{ b }}</div>{% endfor %}
+{% for a in avertissements %}<div class="info" style="border-color:var(--jaune)">attention : {{ a }}</div>{% endfor %}
+
+<div class="carte">
+  <form method="post" action="/messages/{{ message.id }}">
+    <label for="objet">Objet</label>
+    <input id="objet" name="objet" value="{{ message.objet }}">
+    <label for="corps">Corps du message (tel qu'il partira)</label>
+    <textarea id="corps" name="corps" style="min-height:340px">{{ message.corps }}</textarea>
+    <div class="rangee" style="margin-top:14px">
+      <button class="primaire" type="submit" name="action" value="valider">Valider pour envoi</button>
+      <button type="submit" name="action" value="enregistrer">Enregistrer le brouillon</button>
+      <button class="discret" type="submit" name="action" value="rejeter">Rejeter</button>
+      <button class="discret" type="submit" name="action" value="desinscrire"
+              formnovalidate>Ne plus jamais contacter</button>
+    </div>
+  </form>
+</div>
+
+<h2>Fiche du destinataire</h2>
+<div class="carte mini">
+  <table>
+    <tr><td>Structure</td><td>{{ destinataire.nom }}</td></tr>
+    <tr><td>Ville</td><td>{{ destinataire.ville }}</td></tr>
+    <tr><td>Segment</td><td>{{ destinataire.segment }}</td></tr>
+    <tr><td>Site</td><td>{% if destinataire.site %}<a href="{{ destinataire.site }}"
+         rel="noopener noreferrer nofollow" target="_blank">{{ destinataire.site }}</a>{% endif %}</td></tr>
+    <tr><td>Titre du site</td><td>{{ destinataire.titre }}</td></tr>
+    <tr><td>Accroche</td><td>{{ destinataire.accroche }}</td></tr>
+    <tr><td>Signaux</td><td>{{ destinataire.signaux }}</td></tr>
+    <tr><td>Angle suggere</td><td>{{ destinataire.angle }}</td></tr>
+    <tr><td>Score</td><td>{{ destinataire.score }}</td></tr>
+  </table>
+</div>
+{% endblock %}

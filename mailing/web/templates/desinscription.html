@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block titre %}Desinscription{% endblock %}
+{% block contenu %}
+<h1>Ne plus recevoir de message</h1>
+<p class="sous">Votre adresse est ajoutee a la liste d'opposition. Elle n'en sort jamais.</p>
+<div class="carte">
+  <form method="post" action="/desinscription">
+    <label for="email">Votre adresse</label>
+    <input id="email" name="email" type="email" value="{{ email }}" required>
+    <div class="rangee" style="margin-top:14px">
+      <button class="primaire" type="submit">Me retirer definitivement</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

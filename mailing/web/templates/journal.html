@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block titre %}Journal{% endblock %}
+{% block contenu %}
+<h1>Journal</h1>
+<p class="sous">Registre des traitements : quelle adresse, quand, quelle action.
+C'est ce qui se montre en cas de reclamation.</p>
+<div class="carte">
+  <table>
+    <tr><th>Horodatage</th><th>Action</th><th>Cible</th><th>Detail</th></tr>
+    {% for l in lignes %}
+    <tr>
+      <td class="mini">{{ l.horodat.replace("T", " ")[:19] }}</td>
+      <td class="mini">{{ l.action }}</td>
+      <td class="mini">{{ l.cible }}</td>
+      <td class="mini doux">{{ (l.detail or "")[:300] }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% if not lignes %}<p class="doux">Journal vide.</p>{% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block titre %}Mailing{% endblock %}</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --fond: #fbfaf8; --carte: #ffffff; --bord: #e2ded8; --texte: #1d1b18;
+  --doux: #6b6560; --accent: #7a4b2a; --ok: #2f6b3f; --alerte: #9a3b2c;
+  --jaune: #8a6b17;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --fond:#16151a; --carte:#1e1d24; --bord:#32303a; --texte:#ece9e4;
+          --doux:#a6a09a; --accent:#d29a6c; --ok:#7fc08f; --alerte:#e08672;
+          --jaune:#d9b45a; }
+}
+* { box-sizing: border-box; }
+body { margin:0; background:var(--fond); color:var(--texte);
+       font:15px/1.55 ui-sans-serif, system-ui, "Segoe UI", sans-serif; }
+a { color:var(--accent); }
+header { border-bottom:1px solid var(--bord); background:var(--carte); }
+nav { max-width:1100px; margin:0 auto; padding:14px 20px; display:flex;
+      gap:18px; align-items:baseline; flex-wrap:wrap; }
+nav .marque { font-weight:700; letter-spacing:-.01em; }
+nav a { text-decoration:none; color:var(--doux); }
+nav a:hover, nav a.actif { color:var(--texte); }
+main { max-width:1100px; margin:0 auto; padding:24px 20px 60px; }
+h1 { font-size:24px; margin:0 0 4px; letter-spacing:-.02em; }
+h2 { font-size:17px; margin:32px 0 12px; }
+p.sous { color:var(--doux); margin:0 0 24px; }
+.carte { background:var(--carte); border:1px solid var(--bord); border-radius:10px;
+         padding:18px; margin-bottom:18px; }
+.bandeau { display:flex; gap:10px; flex-wrap:wrap; margin-bottom:20px; }
+.puce { border:1px solid var(--bord); border-radius:999px; padding:4px 12px;
+        font-size:13px; color:var(--doux); background:var(--carte); }
+.puce.ok { color:var(--ok); border-color:currentColor; }
+.puce.alerte { color:var(--alerte); border-color:currentColor; }
+.puce.jaune { color:var(--jaune); border-color:currentColor; }
+.info { background:var(--carte); border:1px solid var(--accent); color:var(--texte);
+        border-radius:8px; padding:10px 14px; margin-bottom:18px; }
+table { width:100%; border-collapse:collapse; font-size:14px; }
+th { text-align:left; color:var(--doux); font-weight:600; padding:8px 10px;
+     border-bottom:1px solid var(--bord); font-size:12.5px;
+     text-transform:uppercase; letter-spacing:.04em; }
+td { padding:9px 10px; border-bottom:1px solid var(--bord); vertical-align:top; }
+tr:last-child td { border-bottom:none; }
+label { display:block; font-size:13px; color:var(--doux); margin:10px 0 4px; }
+input, select, textarea { width:100%; padding:8px 10px; border-radius:7px;
+  border:1px solid var(--bord); background:var(--fond); color:var(--texte);
+  font:inherit; }
+textarea { min-height:120px; font-family:ui-monospace, Consolas, monospace;
+           font-size:13.5px; }
+button { font:inherit; padding:8px 14px; border-radius:7px; cursor:pointer;
+  border:1px solid var(--bord); background:var(--carte); color:var(--texte); }
+button.primaire { background:var(--accent); border-color:var(--accent); color:#fff; }
+button.discret { color:var(--doux); }
+.grille { display:grid; gap:14px; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); }
+.chiffre { font-size:26px; font-weight:700; letter-spacing:-.02em; }
+.chiffre + span { color:var(--doux); font-size:13px; }
+/* Chiffres de tete : ils doivent se lire d'un coup d'oeil, de loin. */
+.kpi { display:grid; gap:14px; grid-template-columns:repeat(auto-fit,minmax(170px,1fr));
+       margin-bottom:14px; }
+.kpi .carte { margin:0; padding:20px; }
+.kpi .gros { font-size:44px; font-weight:800; line-height:1; letter-spacing:-.03em; }
+.kpi .gros .sur { font-size:20px; font-weight:600; color:var(--doux); }
+.kpi .quoi { display:block; margin-top:8px; color:var(--doux); font-size:13px;
+             text-transform:uppercase; letter-spacing:.05em; }
+.secondaire { display:flex; flex-wrap:wrap; gap:0; border:1px solid var(--bord);
+              border-radius:10px; background:var(--carte); overflow:hidden;
+              margin-bottom:18px; }
+.secondaire div { flex:1 1 120px; padding:12px 16px; border-right:1px solid var(--bord); }
+.secondaire div:last-child { border-right:none; }
+.secondaire b { font-size:20px; font-weight:700; display:block; }
+.secondaire span { color:var(--doux); font-size:12.5px; }
+.barre { height:6px; border-radius:99px; background:var(--bord); overflow:hidden;
+         margin-top:6px; min-width:90px; }
+.barre i { display:block; height:100%; background:var(--accent); }
+.rangee { display:flex; gap:10px; align-items:flex-end; flex-wrap:wrap; }
+.rangee > * { flex:1 1 140px; }
+.rangee > button { flex:0 0 auto; }
+.etat { font-size:12.5px; padding:2px 8px; border-radius:999px;
+        border:1px solid var(--bord); color:var(--doux); white-space:nowrap; }
+.etat.actif, .etat.valide, .etat.envoye, .etat.repondu, .etat.interesse { color:var(--ok); border-color:currentColor; }
+.etat.desinscrit, .etat.injoignable, .etat.erreur, .etat.rebond { color:var(--alerte); border-color:currentColor; }
+.etat.brouillon, .etat.inconnu, .etat.auto { color:var(--jaune); border-color:currentColor; }
+pre.mail { white-space:pre-wrap; font-family:ui-monospace, Consolas, monospace;
+           font-size:13.5px; background:var(--fond); border:1px solid var(--bord);
+           border-radius:8px; padding:14px; margin:0; }
+.doux { color:var(--doux); }
+.mini { font-size:12.5px; }
+form.inline { display:inline; }
+</style>
+</head>
+<body>
+<header>
+  <nav>
+    <span class="marque">Mailing</span>
+    <a href="/">Campagnes</a>
+    <a href="/reponses">Reponses</a>
+    <a href="/journal">Journal</a>
+    <a href="/reglages">Reglages</a>
+  </nav>
+</header>
+<main>
+  <div class="bandeau">
+    {% if etat.essai_a_blanc %}
+      <span class="puce jaune">essai a blanc ({{ etat.fournisseur }})</span>
+    {% else %}
+      <span class="puce ok">envoi reel ({{ etat.fournisseur }})</span>
+    {% endif %}
+    <span class="puce {% if etat.quota_restant > 0 %}ok{% else %}alerte{% endif %}">
+      quota : {{ etat.quota_restant }}/{{ etat.quota_jour }} restants aujourd'hui</span>
+    <span class="puce {% if etat.fenetre_ouverte %}ok{% else %}jaune{% endif %}">
+      {% if etat.fenetre_ouverte %}fenetre d'envoi ouverte{% else %}hors fenetre d'envoi{% endif %}</span>
+    <span class="puce {% if etat.ia_disponible %}ok{% else %}jaune{% endif %}">
+      {% if etat.ia_disponible %}redaction IA ({{ etat.moteur_ia }}){% else %}redaction par gabarit{% endif %}</span>
+    <span class="puce {% if etat.imap_configure %}ok{% else %}jaune{% endif %}">
+      {% if etat.imap_configure %}releve des reponses prete{% else %}releve IMAP non configuree{% endif %}</span>
+    {% if etat.validation_auto %}<span class="puce alerte">validation automatique</span>{% endif %}
+  </div>
+  {% if info %}<div class="info">{{ info }}</div>{% endif %}
+  {% for manque in etat.manques %}<div class="info">a corriger : {{ manque }}</div>{% endfor %}
+  {% block contenu %}{% endblock %}
+</main>
+</body>
+</html>

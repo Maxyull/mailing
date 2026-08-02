@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block titre %}Reponses{% endblock %}
+{% block contenu %}
+<h1>Reponses</h1>
+<p class="sous">Le tri est automatique, la correction est manuelle : changer une
+categorie applique aussitot son effet sur la sequence.</p>
+
+<div class="carte">
+  <form method="post" action="/reponses/relever">
+    <div class="rangee">
+      <div><label for="depuis_jours">Relever les messages des N derniers jours</label>
+        <input id="depuis_jours" name="depuis_jours" type="number" value="14" min="1" max="90"></div>
+      <button class="primaire" type="submit" {% if not etat.imap_configure %}disabled{% endif %}>
+        Relever la boite</button>
+    </div>
+  </form>
+  {% if not etat.imap_configure %}
+  <p class="mini doux">Renseignez la boite IMAP dans les reglages pour activer le releve.</p>
+  {% endif %}
+</div>
+
+<div class="carte">
+  <table>
+    <tr><th>Recu</th><th>De</th><th>Objet</th><th>Extrait</th><th>Categorie</th></tr>
+    {% for r in reponses %}
+    <tr>
+      <td class="mini">{{ r.recu_le[:16].replace("T", " ") }}</td>
+      <td class="mini">{{ r.dest_nom or r.expediteur }}<div class="doux">{{ r.expediteur }}</div></td>
+      <td class="mini">{{ r.objet }}</td>
+      <td class="mini doux">{{ (r.extrait or "")[:220] }}</td>
+      <td>
+        <form method="post" action="/reponses/{{ r.id }}/categorie">
+          <select name="categorie" onchange="this.form.submit()">
+            {% for c in ["interesse", "pas_interesse", "auto", "desinscription", "rebond", "inconnu"] %}
+            <option value="{{ c }}" {% if r.categorie == c %}selected{% endif %}>{{ c }}</option>
+            {% endfor %}
+          </select>
+          <noscript><button type="submit">Appliquer</button></noscript>
+        </form>
+      </td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% if not reponses %}<p class="doux">Aucune reponse relevee pour l'instant.</p>{% endif %}
+</div>
+{% endblock %}

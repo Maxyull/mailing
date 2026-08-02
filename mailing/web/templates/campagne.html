@@ -1,0 +1,159 @@
+{% extends "base.html" %}
+{% block titre %}{{ campagne.nom }}{% endblock %}
+{% block contenu %}
+<h1>{{ campagne.nom }} <span class="etat {{ campagne.statut }}">{{ campagne.statut }}</span></h1>
+<p class="sous">
+  {{ campagne.proposition or "aucune proposition renseignee" }}
+  &middot; {{ campagne.nb_etapes }} etape(s), relances a J+{{ campagne.jours_relance()|join(", J+") or "aucune" }}
+</p>
+
+<div class="grille">
+  <div class="carte"><div class="chiffre">{{ stats.destinataires }}</div><span>destinataires</span></div>
+  <div class="carte"><div class="chiffre">{{ stats.brouillons }}</div><span>brouillons a relire</span></div>
+  <div class="carte"><div class="chiffre">{{ stats.valides }}</div><span>valides, prets a partir</span></div>
+  <div class="carte"><div class="chiffre">{{ stats.envoyes }}</div><span>envoyes</span></div>
+  <div class="carte"><div class="chiffre">{{ stats.reponses }}</div><span>reponses ({{ stats.taux_reponse }} %)</span></div>
+  <div class="carte"><div class="chiffre">{{ stats.interesses }}</div><span>interesses</span></div>
+</div>
+
+<h2>Pilotage</h2>
+<div class="carte">
+  <div class="rangee">
+    <form method="post" action="/campagnes/{{ campagne.id }}/statut" class="inline">
+      <label for="statut">Statut</label>
+      <select id="statut" name="statut" onchange="this.form.submit()">
+        {% for s in ["brouillon", "active", "pausee", "terminee"] %}
+        <option value="{{ s }}" {% if campagne.statut == s %}selected{% endif %}>{{ s }}</option>
+        {% endfor %}
+      </select>
+      <noscript><button type="submit">Appliquer</button></noscript>
+    </form>
+  </div>
+  <p class="mini doux">Rien ne part tant que la campagne n'est pas <strong>active</strong>.</p>
+</div>
+
+<h2>1. Importer des destinataires</h2>
+<div class="carte">
+  {% if leads_presents %}
+  <form method="post" action="/campagnes/{{ campagne.id }}/importer">
+    <div class="rangee">
+      <div><label for="segments">Segments (vide = tous)</label>
+        <input id="segments" name="segments" value="{{ campagne.segment }}"></div>
+      <div><label for="score_min">Score minimum</label>
+        <input id="score_min" name="score_min" type="number" value="55"></div>
+      <div><label for="limite">Combien</label>
+        <input id="limite" name="limite" type="number" value="50" min="1" max="500"></div>
+      <button class="primaire" type="submit">Importer depuis leadgen</button>
+    </div>
+  </form>
+  <p class="mini doux">Une seule adresse par structure. Les adresses en liste
+     d'opposition ou deja presentes dans une campagne sont ecartees avant import.</p>
+  {% else %}
+  <p class="doux">Base de leads introuvable : <code>{{ chemin_leads }}</code>.
+     Lancez d'abord une collecte dans leadgen.</p>
+  {% endif %}
+</div>
+
+<h2>2. Rediger les brouillons</h2>
+<div class="carte">
+  <form method="post" action="/campagnes/{{ campagne.id }}/rediger">
+    <div class="rangee">
+      <div><label for="limite_red">Combien de brouillons</label>
+        <input id="limite_red" name="limite" type="number" value="20" min="1" max="200"></div>
+      <button class="primaire" type="submit">Rediger</button>
+    </div>
+  </form>
+  <p class="mini doux">
+    {% if etat.ia_disponible %}Chaque message est ecrit a partir de la fiche du lead.
+    {% else %}Sans cle API, les messages sont produits par le gabarit deterministe.{% endif %}
+    La signature, l'identite et le lien de desinscription sont ajoutes par l'outil,
+    jamais par le modele.</p>
+</div>
+
+<h2>3. Relire, valider, envoyer</h2>
+<div class="carte">
+  <div class="rangee">
+    <form method="post" action="/campagnes/{{ campagne.id }}/valider-tout" class="inline">
+      <button type="submit">Valider tous les brouillons</button>
+    </form>
+    <form method="post" action="/campagnes/{{ campagne.id }}/envoyer" class="inline">
+      <div><label for="limite_env">Taille du lot</label>
+        <input id="limite_env" name="limite" type="number" value="10" min="1" max="200"></div>
+      <button class="primaire" type="submit">Envoyer le lot</button>
+    </form>
+  </div>
+  <p class="mini doux">Le lot part en tache de fond, un message a la fois, espace de
+     {{ reglages.delai_min_s }} a {{ reglages.delai_max_s }} secondes, dans la limite du quota.
+     {% if not etat.fenetre_ouverte %}Hors fenetre d'envoi ({{ reglages.heure_debut }} h a
+     {{ reglages.heure_fin }} h en semaine), le lot ne partira pas.{% endif %}</p>
+</div>
+
+<h2>Objets testes</h2>
+<div class="carte">
+  <table>
+    <tr><th>Etape</th><th>Objet</th><th>Envois</th><th>Reponses</th><th>Taux</th><th></th></tr>
+    {% for v in variantes %}
+    <tr>
+      <td>{{ v.etape }}</td>
+      <td>{{ v.objet }}
+        {% if v.meneur %}<span class="etat interesse">en tete</span>{% endif %}
+        {% if not v.actif %}<span class="etat">desactive</span>{% endif %}</td>
+      <td>{{ v.envois }}</td>
+      <td>{{ v.reponses }}</td>
+      <td>{{ v.taux }} %{% if not v.fiable %}<span class="mini doux"> (trop peu d'envois)</span>{% endif %}</td>
+      <td>
+        <form method="post" action="/variantes/{{ v.id }}/basculer" class="inline">
+          <input type="hidden" name="campagne_id" value="{{ campagne.id }}">
+          {% if v.actif %}<button class="discret" type="submit">Desactiver</button>
+          {% else %}<input type="hidden" name="actif" value="1">
+                    <button class="discret" type="submit">Reactiver</button>{% endif %}
+        </form>
+      </td>
+    </tr>
+    {% endfor %}
+  </table>
+  <form method="post" action="/campagnes/{{ campagne.id }}/variantes">
+    <div class="rangee">
+      <div><label for="etape">Etape</label>
+        <input id="etape" name="etape" type="number" value="1" min="1" max="{{ campagne.nb_etapes }}"></div>
+      <div style="flex:3 1 320px"><label for="objet">Nouvel objet a tester</label>
+        <input id="objet" name="objet" required></div>
+      <button type="submit">Ajouter</button>
+    </div>
+  </form>
+</div>
+
+<h2>Destinataires</h2>
+<div class="carte">
+  <p class="mini doux">
+    Filtrer :
+    <a href="/campagnes/{{ campagne.id }}">tous</a> &middot;
+    {% for s in ["actif", "repondu", "termine", "desinscrit", "injoignable"] %}
+      <a href="/campagnes/{{ campagne.id }}?filtre={{ s }}">{{ s }}</a>{% if not loop.last %} &middot; {% endif %}
+    {% endfor %}
+  </p>
+  <table>
+    <tr><th>Structure</th><th>Adresse</th><th>Score</th><th>Etape</th><th>Statut</th>
+        <th>Dernier message</th></tr>
+    {% for d in destinataires %}
+    <tr>
+      <td>{{ d.nom }}{% if d.ville %}<div class="mini doux">{{ d.ville }}</div>{% endif %}</td>
+      <td class="mini">{{ d.email }}</td>
+      <td>{{ d.score }}</td>
+      <td>{{ d.etape }}/{{ campagne.nb_etapes }}</td>
+      <td><span class="etat {{ d.statut }}">{{ d.statut }}</span></td>
+      <td>
+        {% set m = dernier_message.get(d.id) %}
+        {% if m %}
+          <a href="/messages/{{ m.id }}">{{ m.objet }}</a>
+          <span class="etat {{ m.statut }}">{{ m.statut }}</span>
+          {% if m.origine == "ia" %}<span class="mini doux">IA</span>{% endif %}
+          {% if m.erreur %}<div class="mini" style="color:var(--alerte)">{{ m.erreur }}</div>{% endif %}
+        {% else %}<span class="mini doux">aucun</span>{% endif %}
+      </td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% if not destinataires %}<p class="doux">Aucun destinataire pour ce filtre.</p>{% endif %}
+</div>
+{% endblock %}

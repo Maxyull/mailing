@@ -1,0 +1,136 @@
+{% extends "base.html" %}
+{% block titre %}Reglages{% endblock %}
+{% block contenu %}
+<h1>Reglages</h1>
+<p class="sous">Enregistres dans <code>{{ chemin_reglages }}</code>.
+Aucun mot de passe ici : seuls les <em>noms</em> de variables d'environnement,
+dont les valeurs vivent dans <code>../secrets/mailing.env</code>.</p>
+
+<form method="post" action="/reglages">
+  <h2>Identite</h2>
+  <div class="carte">
+    <div class="rangee">
+      <div><label for="expediteur_nom">Nom affiche</label>
+        <input id="expediteur_nom" name="expediteur_nom" value="{{ reglages.expediteur_nom }}"></div>
+      <div><label for="expediteur_email">Adresse d'expedition</label>
+        <input id="expediteur_email" name="expediteur_email" value="{{ reglages.expediteur_email }}"></div>
+      <div><label for="repondre_a">Repondre a (vide = la meme)</label>
+        <input id="repondre_a" name="repondre_a" value="{{ reglages.repondre_a }}"></div>
+    </div>
+    <label for="signature">Signature</label>
+    <textarea id="signature" name="signature" style="min-height:70px">{{ reglages.signature }}</textarea>
+    <label for="identite">Mention d'identite (obligatoire dans chaque message)</label>
+    <textarea id="identite" name="identite" style="min-height:70px">{{ reglages.identite }}</textarea>
+    <label for="url_desinscription">URL publique de desinscription (vide = reponse STOP)</label>
+    <input id="url_desinscription" name="url_desinscription" value="{{ reglages.url_desinscription }}">
+  </div>
+
+  <h2>Envoi</h2>
+  <div class="carte">
+    <div class="rangee">
+      <div><label for="fournisseur">Fournisseur</label>
+        <select id="fournisseur" name="fournisseur">
+          {% for f in ["console", "smtp", "brevo"] %}
+          <option value="{{ f }}" {% if reglages.fournisseur == f %}selected{% endif %}>{{ f }}</option>
+          {% endfor %}
+        </select></div>
+      <div><label for="smtp_hote">Hote SMTP</label>
+        <input id="smtp_hote" name="smtp_hote" value="{{ reglages.smtp_hote }}" placeholder="ssl0.ovh.net"></div>
+      <div><label for="smtp_port">Port</label>
+        <input id="smtp_port" name="smtp_port" type="number" value="{{ reglages.smtp_port }}"></div>
+      <div><label for="smtp_utilisateur">Utilisateur SMTP</label>
+        <input id="smtp_utilisateur" name="smtp_utilisateur" value="{{ reglages.smtp_utilisateur }}"></div>
+    </div>
+    <div class="rangee">
+      <div><label for="smtp_variable_mdp">Variable du mot de passe SMTP</label>
+        <input id="smtp_variable_mdp" name="smtp_variable_mdp" value="{{ reglages.smtp_variable_mdp }}"></div>
+      <div><label for="brevo_variable_cle">Variable de la cle Brevo</label>
+        <input id="brevo_variable_cle" name="brevo_variable_cle" value="{{ reglages.brevo_variable_cle }}"></div>
+    </div>
+    <p class="mini doux">En mode <code>console</code>, rien ne part : chaque message
+       est ecrit dans <code>{{ chemin_boite_test }}</code>.</p>
+  </div>
+
+  <h2>Cadence</h2>
+  <div class="carte">
+    <div class="rangee">
+      <div><label for="quota_jour">Quota par jour</label>
+        <input id="quota_jour" name="quota_jour" type="number" value="{{ reglages.quota_jour }}"></div>
+      <div><label for="delai_min_s">Delai min (s)</label>
+        <input id="delai_min_s" name="delai_min_s" type="number" value="{{ reglages.delai_min_s }}"></div>
+      <div><label for="delai_max_s">Delai max (s)</label>
+        <input id="delai_max_s" name="delai_max_s" type="number" value="{{ reglages.delai_max_s }}"></div>
+      <div><label for="heure_debut">Heure de debut</label>
+        <input id="heure_debut" name="heure_debut" type="number" value="{{ reglages.heure_debut }}"></div>
+      <div><label for="heure_fin">Heure de fin</label>
+        <input id="heure_fin" name="heure_fin" type="number" value="{{ reglages.heure_fin }}"></div>
+    </div>
+  </div>
+
+  <h2>Reponses (IMAP)</h2>
+  <div class="carte">
+    <div class="rangee">
+      <div><label for="imap_hote">Hote IMAP</label>
+        <input id="imap_hote" name="imap_hote" value="{{ reglages.imap_hote }}" placeholder="ssl0.ovh.net"></div>
+      <div><label for="imap_port">Port</label>
+        <input id="imap_port" name="imap_port" type="number" value="{{ reglages.imap_port }}"></div>
+      <div><label for="imap_utilisateur">Utilisateur</label>
+        <input id="imap_utilisateur" name="imap_utilisateur" value="{{ reglages.imap_utilisateur }}"></div>
+      <div><label for="imap_variable_mdp">Variable du mot de passe</label>
+        <input id="imap_variable_mdp" name="imap_variable_mdp" value="{{ reglages.imap_variable_mdp }}"></div>
+      <div><label for="imap_dossier">Dossier</label>
+        <input id="imap_dossier" name="imap_dossier" value="{{ reglages.imap_dossier }}"></div>
+    </div>
+  </div>
+
+  <h2>Redaction</h2>
+  <div class="carte">
+    <div class="rangee">
+      <div><label for="fournisseur_ia">Moteur</label>
+        <select id="fournisseur_ia" name="fournisseur_ia">
+          {% for f in ["auto", "anthropic", "mistral", "aucun"] %}
+          <option value="{{ f }}" {% if reglages.fournisseur_ia == f %}selected{% endif %}>{{ f }}</option>
+          {% endfor %}
+        </select></div>
+      <div><label for="max_mots">Longueur visee (mots)</label>
+        <input id="max_mots" name="max_mots" type="number" value="{{ reglages.max_mots }}"></div>
+    </div>
+    <p class="mini doux">
+      <code>auto</code> prend Anthropic si sa cle est presente, sinon Mistral.
+      Moteur reellement utilise en ce moment :
+      <strong>{{ etat.moteur_ia or "aucun, redaction par gabarit" }}</strong>.
+      La cle Mistral est lue dans <code>secrets\mailing.env</code>, et a
+      defaut dans le <code>.env</code> de l'outil.</p>
+    <div class="rangee">
+      <div><label for="modele_redaction">Modele de redaction (Anthropic)</label>
+        <input id="modele_redaction" name="modele_redaction" value="{{ reglages.modele_redaction }}"></div>
+      <div><label for="modele_classement">Modele de classement (Anthropic)</label>
+        <input id="modele_classement" name="modele_classement" value="{{ reglages.modele_classement }}"></div>
+      <div><label for="variable_cle_ia">Variable de la cle Anthropic</label>
+        <input id="variable_cle_ia" name="variable_cle_ia" value="{{ reglages.variable_cle_ia }}"></div>
+    </div>
+    <div class="rangee">
+      <div><label for="modele_redaction_mistral">Modele de redaction (Mistral)</label>
+        <input id="modele_redaction_mistral" name="modele_redaction_mistral"
+               value="{{ reglages.modele_redaction_mistral }}"></div>
+      <div><label for="modele_classement_mistral">Modele de classement (Mistral)</label>
+        <input id="modele_classement_mistral" name="modele_classement_mistral"
+               value="{{ reglages.modele_classement_mistral }}"></div>
+      <div><label for="variable_cle_mistral">Variable de la cle Mistral</label>
+        <input id="variable_cle_mistral" name="variable_cle_mistral"
+               value="{{ reglages.variable_cle_mistral }}"></div>
+    </div>
+    <label><input type="checkbox" name="ia_active" value="1" style="width:auto"
+      {% if reglages.ia_active %}checked{% endif %}> Utiliser l'IA pour rediger</label>
+    <label><input type="checkbox" name="validation_auto" value="1" style="width:auto"
+      {% if reglages.validation_auto %}checked{% endif %}>
+      Valider automatiquement les brouillons (a n'activer qu'une fois la qualite verifiee)</label>
+  </div>
+
+  <div class="carte">
+    <button class="primaire" type="submit">Enregistrer</button>
+    <span class="mini doux">Liste d'opposition partagee avec leadgen :
+      <code>{{ chemin_opposition }}</code></span>
+  </div>
+</form>
+{% endblock %}

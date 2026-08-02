@@ -1,0 +1,87 @@
+# campagne
+nom=Notaires Vendee statut=active etapes=3
+# stats
+brouillons=0
+destinataires=3
+envoyes=3
+interesses=1
+par_statut={'actif': 1, 'desinscrit': 1, 'repondu': 1}
+reponses=2
+taux_reponse=66.7
+valides=0
+# destinataires
+contact@cabinet-beta.fr score=65 statut=repondu etape=1 prochaine=
+contact@etude-alpha.fr score=80 statut=desinscrit etape=1 prochaine=
+info@cabinet-gamma.fr score=60 statut=actif etape=1 prochaine=2026-08-12T10:00:00+00:00
+# messages
+contact@cabinet-beta.fr etape=1 statut=envoye origine=gabarit objet=Question rapide
+contact@etude-alpha.fr etape=1 statut=envoye origine=gabarit objet=Une question
+info@cabinet-gamma.fr etape=1 statut=envoye origine=gabarit objet=Un mot au sujet de vos dossiers
+# variantes
+etape=1 objet=Une question envois=1 reponses=1
+etape=1 objet=Question rapide envois=1 reponses=1
+etape=1 objet=Un mot au sujet de vos dossiers envois=1 reponses=0
+etape=2 objet=Je remonte mon message envois=0 reponses=0
+etape=2 objet=Une relance rapide envois=0 reponses=0
+etape=3 objet=Dernier message envois=0 reponses=0
+# reponses
+contact@cabinet-beta.fr categorie=interesse objet=Re: Une question
+contact@etude-alpha.fr categorie=desinscription objet=Re: Une question
+info@cabinet-gamma.fr categorie=auto objet=Absence
+# mail envoye
+From: Prenom Nom <contact@exemple.fr>
+To: contact@cabinet-beta.fr
+Subject: Question rapide
+List-Unsubscribe: <mailto:contact@exemple.fr?subject=STOP>
+---
+Bonjour,
+
+J'ai vu le site de Cabinet Beta à Angers. Je vous écris parce que L'outil retire les donnees personnelles d'un dossier avant de l'envoyer a une IA.
+
+Est-ce un sujet chez vous en ce moment ? Si oui, je vous propose un appel de quinze minutes. Si non, dites-le moi et je n'insiste pas.
+
+-- 
+Prenom Nom
+Structure, https://votre-site.fr
+
+Pour ne plus recevoir de message de ma part, répondez simplement STOP à ce message, je ne vous recontacterai plus.
+
+Structure, Prenom Nom, 00000 Ville, France.
+# mail envoye
+From: Prenom Nom <contact@exemple.fr>
+To: contact@etude-alpha.fr
+Subject: Une question
+List-Unsubscribe: <mailto:contact@exemple.fr?subject=STOP>
+---
+Bonjour,
+
+J'ai vu le site d'Etude Alpha à Nantes, où il est question de RGPD et d'IA. Je vous écris parce que L'outil retire les donnees personnelles d'un dossier avant de l'envoyer a une IA.
+
+Est-ce un sujet chez vous en ce moment ? Si oui, je vous propose un appel de quinze minutes. Si non, dites-le moi et je n'insiste pas.
+
+-- 
+Prenom Nom
+Structure, https://votre-site.fr
+
+Pour ne plus recevoir de message de ma part, répondez simplement STOP à ce message, je ne vous recontacterai plus.
+
+Structure, Prenom Nom, 00000 Ville, France.
+# mail envoye
+From: Prenom Nom <contact@exemple.fr>
+To: info@cabinet-gamma.fr
+Subject: Un mot au sujet de vos dossiers
+List-Unsubscribe: <mailto:contact@exemple.fr?subject=STOP>
+---
+Bonjour,
+
+J'ai vu le site de SELARL Cabinet Gamma à Chateauneuf-sur-Loire, où il est question de successions. Je vous écris parce que L'outil retire les donnees personnelles d'un dossier avant de l'envoyer a une IA.
+
+Est-ce un sujet chez vous en ce moment ? Si oui, je vous propose un appel de quinze minutes. Si non, dites-le moi et je n'insiste pas.
+
+-- 
+Prenom Nom
+Structure, https://votre-site.fr
+
+Pour ne plus recevoir de message de ma part, répondez simplement STOP à ce message, je ne vous recontacterai plus.
+
+Structure, Prenom Nom, 00000 Ville, France.

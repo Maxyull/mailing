@@ -1,0 +1,43 @@
+{
+  "_lisez_moi": "Copier ce fichier en config/reglages.json, ou tout regler depuis l'interface (/reglages). Jamais de mot de passe ici : seulement le NOM de la variable d'environnement, dont la valeur vit dans ../secrets/mailing.env.",
+
+  "expediteur_nom": "Prenom Nom",
+  "expediteur_email": "contact@exemple.fr",
+  "repondre_a": "",
+  "identite": "Structure, Prenom Nom, 00000 Ville, France. Vous recevez ce message à une adresse professionnelle publiée sur le site de votre structure.",
+  "signature": "Prenom Nom\nStructure, https://votre-site.fr",
+
+  "fournisseur": "console",
+  "smtp_hote": "ssl0.ovh.net",
+  "smtp_port": 587,
+  "smtp_utilisateur": "contact@exemple.fr",
+  "smtp_variable_mdp": "MAILING_SMTP_MDP",
+  "brevo_variable_cle": "BREVO_API_KEY",
+
+  "imap_hote": "ssl0.ovh.net",
+  "imap_port": 993,
+  "imap_utilisateur": "contact@exemple.fr",
+  "imap_variable_mdp": "MAILING_IMAP_MDP",
+  "imap_dossier": "INBOX",
+
+  "quota_jour": 40,
+  "delai_min_s": 45,
+  "delai_max_s": 240,
+  "heure_debut": 9,
+  "heure_fin": 18,
+  "jours_ouvres": [0, 1, 2, 3, 4],
+
+  "url_desinscription": "",
+
+  "ia_active": true,
+  "fournisseur_ia": "auto",
+  "modele_redaction": "claude-sonnet-5",
+  "modele_classement": "claude-haiku-4-5-20251001",
+  "variable_cle_ia": "ANTHROPIC_API_KEY",
+  "modele_redaction_mistral": "mistral-small-2603",
+  "modele_classement_mistral": "mistral-small-2603",
+  "variable_cle_mistral": "MISTRAL_API_KEY",
+  "max_mots": 130,
+
+  "validation_auto": false
+}

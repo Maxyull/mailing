@@ -1,0 +1,10 @@
+httpx>=0.27
+fastapi>=0.110
+uvicorn>=0.29
+jinja2>=3.1
+python-multipart>=0.0.9
+pytest>=8.0
+
+# Optionnel : redaction assistee par Claude. Sans lui (ou sans cle API),
+# l'outil bascule sur le gabarit deterministe et le dit dans l'interface.
+anthropic>=0.34

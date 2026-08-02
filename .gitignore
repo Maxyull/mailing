@@ -1,0 +1,16 @@
+# Donnees personnelles : jamais versionnees (base, boite de test, exports).
+data/
+exports/
+
+# Propre a une installation : adresses reelles, DNS publies, mots de passe.
+# Le depot ne contient que du logiciel generique.
+config/reglages.json
+INSTALLATION.md
+*.env
+
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Notes de travail internes : arbitrages commerciaux, pas du logiciel.
+CLAUDE.md

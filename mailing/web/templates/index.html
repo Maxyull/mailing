@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% block contenu %}
+<h1>Tableau de bord</h1>
+
+<div class="kpi">
+  <div class="carte">
+    <div class="gros">{{ bord.envoyes_aujourdhui }}<span class="sur">/{{ etat.quota_jour }}</span></div>
+    <span class="quoi">envoyes aujourd'hui</span>
+  </div>
+  <div class="carte">
+    <div class="gros">{{ bord.reponses }}<span class="sur"> · {{ bord.taux_reponse }} %</span></div>
+    <span class="quoi">reponses</span>
+  </div>
+  <div class="carte" {% if bord.interesses %}style="border-color:var(--ok)"{% endif %}>
+    <div class="gros" {% if bord.interesses %}style="color:var(--ok)"{% endif %}>{{ bord.interesses }}</div>
+    <span class="quoi">interesses</span>
+  </div>
+  <div class="carte" {% if bord.a_relire %}style="border-color:var(--jaune)"{% endif %}>
+    <div class="gros">{{ bord.a_relire }}</div>
+    <span class="quoi">a relire</span>
+  </div>
+</div>
+
+<div class="secondaire">
+  <div><b>{{ bord.envoyes }}</b><span>envoyes au total</span></div>
+  <div><b>{{ bord.prets }}</b><span>valides en attente</span></div>
+  <div><b>{{ bord.rebonds }}</b><span>rebonds</span></div>
+  <div><b>{{ bord.desinscrits }}</b><span>desinscrits</span></div>
+  <div><b>{{ bord.en_erreur }}</b><span>en erreur</span></div>
+</div>
+
+{% if bord.a_traiter %}
+<h2>Ce qui attend votre reponse</h2>
+<div class="carte">
+  <table>
+    {% for r in bord.a_traiter %}
+    <tr>
+      <td style="width:1%; white-space:nowrap"><span class="etat {{ r.categorie }}">{{ r.categorie }}</span></td>
+      <td style="width:1%; white-space:nowrap" class="mini">{{ r.recu_le[:10] }}</td>
+      <td class="mini"><strong>{{ r.dest_nom or r.email }}</strong>
+          <span class="doux">{{ r.email }}</span></td>
+      <td class="mini doux">{{ (r.extrait or "")[:120] }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+</div>
+{% endif %}
+
+<h2>Activite des 14 derniers jours</h2>
+<div class="carte">
+  {% if bord.envoyes %}
+  <div style="display:flex; align-items:flex-end; gap:8px; height:130px">
+    {% for j in bord.activite %}
+    <div style="flex:1; display:flex; flex-direction:column; justify-content:flex-end;
+                align-items:center; height:100%">
+      <strong style="font-size:14px" {% if not j.envoyes %}class="doux"{% endif %}>{{ j.envoyes }}</strong>
+      <div title="{{ j.jour }} : {{ j.envoyes }}"
+           style="width:100%; border-radius:4px 4px 0 0; margin-top:4px;
+                  height:{{ j.hauteur }}%; min-height:3px;
+                  background:{% if j.envoyes %}var(--accent){% else %}var(--bord){% endif %}"></div>
+      <span class="mini doux" style="margin-top:6px">{{ j.jour[8:] }}/{{ j.jour[5:7] }}</span>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <p class="doux">Aucun envoi pour l'instant.</p>
+  {% endif %}
+</div>
+
+<h2>Campagnes</h2>
+<div class="carte">
+  <table>
+    <tr><th>Campagne</th><th>Avancement</th><th>Envoyes</th><th>A relire</th>
+        <th>Reponses</th><th>Interesses</th></tr>
+    {% for ligne in campagnes %}
+    <tr>
+      <td>
+        <a href="/campagnes/{{ ligne.c.id }}"><strong>{{ ligne.c.nom }}</strong></a>
+        <span class="etat {{ ligne.c.statut }}">{{ ligne.c.statut }}</span>
+      </td>
+      <td style="width:34%">
+        <span class="mini doux">{{ ligne.stats.envoyes }} / {{ ligne.stats.destinataires }}</span>
+        <div class="barre"><i style="width:{{ ligne.avancement }}%"></i></div>
+      </td>
+      <td><strong>{{ ligne.stats.envoyes }}</strong></td>
+      <td>{{ ligne.stats.brouillons }}</td>
+      <td>{{ ligne.stats.reponses }} <span class="mini doux">{{ ligne.stats.taux_reponse }} %</span></td>
+      <td><strong>{{ ligne.stats.interesses }}</strong></td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% if not campagnes %}<p class="doux">Aucune campagne.</p>{% endif %}
+  <p style="margin:14px 0 0"><a href="/campagnes/nouvelle">Creer une campagne</a></p>
+</div>
+
+<script>
+// Rafraichissement automatique, suspendu des qu'un champ a le focus.
+setInterval(function () {
+  var actif = document.activeElement;
+  if (actif && /^(INPUT|TEXTAREA|SELECT)$/.test(actif.tagName)) { return; }
+  window.location.reload();
+}, 60000);
+</script>
+{% endblock %}

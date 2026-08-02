@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block titre %}Nouvelle campagne{% endblock %}
+{% block contenu %}
+<h1>Nouvelle campagne</h1>
+<p class="sous">Une campagne par segment : un expert-comptable et un cabinet RH
+n'ont pas le meme probleme, les melanger produit un message tiede pour tout le monde.</p>
+
+<div class="carte">
+  <form method="post" action="/campagnes">
+    <div class="rangee">
+      <div><label for="nom">Nom</label>
+        <input id="nom" name="nom" required placeholder="Notaires - vague 2"></div>
+      <div><label for="segment">Segment leadgen</label>
+        <input id="segment" name="segment" placeholder="notaires"></div>
+    </div>
+    <label for="proposition">Ce que vous proposez, en une phrase</label>
+    <input id="proposition" name="proposition"
+           placeholder="L'outil retire les donnees personnelles d'un dossier avant de l'envoyer a une IA">
+    <label for="objectif">Ce que vous voulez obtenir</label>
+    <input id="objectif" name="objectif"
+           value="d'en dire deux mots par mail, sans appel ni rendez-vous">
+    <label for="consignes">Consignes de redaction (transmises a l'IA)</label>
+    <textarea id="consignes" name="consignes" style="min-height:200px">{{ consignes_type }}</textarea>
+    <p class="mini doux">Ces consignes sont reprises de la derniere campagne :
+       elles portent les arbitrages deja tranches (aucun appel, sur-mesure ouvert,
+       « je » et pas « nous », aucune garantie). Les retirer les refait perdre.</p>
+    <div class="rangee">
+      <div><label for="relances">Relances (jours d'attente, vide = aucune)</label>
+        <input id="relances" name="relances" value="3,7"></div>
+      <div><label for="quota_jour">Quota propre a la campagne (0 = quota global)</label>
+        <input id="quota_jour" name="quota_jour" type="number" value="0" min="0"></div>
+      <button class="primaire" type="submit">Creer</button>
+    </div>
+  </form>
+</div>
+
+<p><a href="/">Retour au tableau de bord</a></p>
+{% endblock %}
