@@ -118,6 +118,19 @@ def cmd_importer(args) -> int:
     return 0
 
 
+def cmd_reprendre(args) -> int:
+    """Remet en file les messages tombes sur une erreur d'envoi.
+
+    Ne redige rien et n'envoie rien : ces messages ont deja ete valides par une
+    relecture humaine, c'est l'expedition qui a echoue. Ils repartiront au
+    prochain lot, quota et fenetre d'envoi compris.
+    """
+    base, _ = _contexte()
+    repris = base.reprendre_messages_en_erreur(args.campagne)
+    print({"repris": repris})
+    return 0
+
+
 def cmd_etat(args) -> int:
     base, reglages = _contexte()
     print(f"base            : {CHEMIN_BASE}")
@@ -174,6 +187,11 @@ def principal(argv=None) -> int:
     p = sous.add_parser("reponses", help="releve la boite et classe les reponses")
     p.add_argument("--jours", type=int, default=14)
     p.set_defaults(fonction=cmd_reponses)
+
+    p = sous.add_parser("reprendre",
+                        help="remet en file les messages en erreur d'envoi")
+    p.add_argument("campagne", type=int, nargs="?", default=None)
+    p.set_defaults(fonction=cmd_reprendre)
 
     p = sous.add_parser("etat", help="ou en est chaque campagne")
     p.set_defaults(fonction=cmd_etat)

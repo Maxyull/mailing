@@ -200,10 +200,20 @@ python -m mailing importer 1 --segments notaires --score-min 60 --limite 50
 python -m mailing rediger 1
 python -m mailing envoyer 1 --limite 10
 python -m mailing reponses --jours 14
+python -m mailing reprendre 1        # sans numéro : toutes les campagnes
 ```
 
 `routine-quotidienne.py` enchaîne la préparation des relances et le relevé des
 réponses, **sans jamais envoyer**. C'est ce qu'on met dans une tâche planifiée.
+
+### Quand un envoi échoue
+
+Un échec technique passe le message en statut `erreur`, et le lot suivant ne
+regarde que les `valide` : sans rien faire, le destinataire sort de la campagne
+en silence. `reprendre` remet ces messages en file. Il ne rédige rien et
+n'envoie rien, ces messages ont déjà été relus ; ils repartent au prochain lot,
+quota et fenêtre d'envoi compris. Les messages `rejeté` ne sont pas touchés :
+une désinscription ou une réponse reçue est une décision, pas un incident.
 
 ---
 
