@@ -92,6 +92,35 @@ def test_second_import_ne_duplique_pas(cli_isole, capsys):
     base.fermer()
 
 
+def test_reprendre_remet_en_file_les_messages_en_erreur(cli_isole, capsys):
+    from mailing.models import Message
+
+    cli.principal(["campagne", "Test"])
+    cli.principal(["importer", "1"])
+    capsys.readouterr()
+
+    base = Base(cli_isole)
+    destinataire = base.destinataires(1)[0]
+    message_id = base.creer_message(Message(destinataire_id=destinataire.id,
+                                            etape=1, objet="Objet", corps="Corps"))
+    base.maj_message(message_id, statut="erreur", erreur="SMTPSenderRefused: (221")
+    base.fermer()
+
+    assert cli.principal(["reprendre", "1"]) == 0
+    assert "'repris': 1" in capsys.readouterr().out
+
+    base = Base(cli_isole)
+    assert base.message(message_id)["statut"] == "valide"
+    base.fermer()
+
+
+def test_reprendre_sans_rien_a_reprendre(cli_isole, capsys):
+    cli.principal(["campagne", "Test"])
+    capsys.readouterr()
+    assert cli.principal(["reprendre"]) == 0
+    assert "'repris': 0" in capsys.readouterr().out
+
+
 def test_base_de_leads_absente(cli_isole, tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(cli, "CHEMIN_LEADS", tmp_path / "nulle-part.db")
     cli.principal(["campagne", "Test"])

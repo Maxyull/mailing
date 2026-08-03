@@ -65,6 +65,70 @@ def test_arret_de_sequence_annule_les_brouillons(base, destinataire):
     assert base.destinataire(destinataire.id).statut == "desinscrit"
 
 
+def test_reprise_remet_en_file_un_message_en_erreur(base, campagne, destinataire):
+    """Un echec d'envoi ne doit pas retirer un destinataire de la campagne.
+
+    Le lot ne regarde que les `valide` : sans reprise, une coupure du serveur
+    d'envoi ecarte definitivement des destinataires, sans que rien ne le dise.
+    """
+    horodat = MAINTENANT.isoformat(timespec="seconds")
+    message_id = base.creer_message(Message(destinataire_id=destinataire.id,
+                                            etape=1, objet="Objet", corps="Corps"))
+    base.maj_message(message_id, statut="erreur", erreur="SMTPSenderRefused: (221...")
+    assert base.a_envoyer(campagne.id, horodat) == []
+
+    assert base.reprendre_messages_en_erreur() == 1
+    relu = base.message(message_id)
+    assert relu["statut"] == "valide"
+    assert relu["erreur"] == ""
+    assert len(base.a_envoyer(campagne.id, horodat)) == 1
+
+
+def test_reprise_ne_touche_ni_aux_rejetes_ni_aux_brouillons(base, destinataire):
+    """`rejete` est une decision (desinscription, reponse recue), pas un
+    incident : le reprendre relancerait quelqu'un qui a demande l'arret."""
+    rejete = base.creer_message(Message(destinataire_id=destinataire.id, etape=1,
+                                        objet="O", corps="C"))
+    brouillon = base.creer_message(Message(destinataire_id=destinataire.id, etape=2,
+                                           objet="O", corps="C"))
+    envoye = base.creer_message(Message(destinataire_id=destinataire.id, etape=3,
+                                        objet="O", corps="C"))
+    base.maj_message(rejete, statut="rejete", erreur="desinscrit")
+    base.marquer_envoye(envoye, "<a@exemple.fr>", "2026-08-04T10:00:00+00:00")
+
+    assert base.reprendre_messages_en_erreur() == 0
+    assert base.message(rejete)["statut"] == "rejete"
+    assert base.message(brouillon)["statut"] == "brouillon"
+    assert base.message(envoye)["statut"] == "envoye"
+
+
+def test_reprise_se_limite_a_la_campagne_demandee(base, campagne, destinataire):
+    from mailing.models import Campagne
+    autre = Campagne(nom="Experts-comptables", statut="active")
+    autre.id = base.creer_campagne(autre)
+    voisin = Destinataire(campagne_id=autre.id, email="contact@cabinet-voisin.fr")
+    voisin.id = base.ajouter_destinataire(voisin)
+
+    ici = base.creer_message(Message(destinataire_id=destinataire.id, etape=1,
+                                     objet="O", corps="C"))
+    ailleurs = base.creer_message(Message(destinataire_id=voisin.id, etape=1,
+                                          objet="O", corps="C"))
+    base.maj_message(ici, statut="erreur", erreur="221")
+    base.maj_message(ailleurs, statut="erreur", erreur="221")
+
+    assert base.reprendre_messages_en_erreur(campagne.id) == 1
+    assert base.message(ici)["statut"] == "valide"
+    assert base.message(ailleurs)["statut"] == "erreur"
+
+
+def test_reprise_laisse_une_trace_au_journal(base, destinataire):
+    message_id = base.creer_message(Message(destinataire_id=destinataire.id,
+                                            etape=1, objet="O", corps="C"))
+    base.maj_message(message_id, statut="erreur", erreur="221")
+    base.reprendre_messages_en_erreur()
+    assert any(l["action"] == "messages_repris" for l in base.journal())
+
+
 def test_quota_du_jour_compte_les_envois(base, destinataire):
     message_id = base.creer_message(Message(destinataire_id=destinataire.id,
                                             etape=1, objet="Objet", corps="Corps"))

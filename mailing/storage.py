@@ -395,6 +395,34 @@ class Base:
                           [*champs.values(), message_id])
         self.conn.commit()
 
+    def reprendre_messages_en_erreur(self, campagne_id: Optional[int] = None) -> int:
+        """Remet en file les messages tombes sur une erreur d'envoi.
+
+        Un echec technique passe le message en `erreur` (`boucle.envoyer_lot`),
+        et il n'en ressort jamais tout seul : le lot du lendemain ne regarde que
+        les `valide`. Sans ca, une coupure du serveur d'envoi retire
+        definitivement des destinataires de la campagne, en silence.
+
+        On ne touche qu'au statut `erreur` : un `rejete` est une decision
+        (desinscription, reponse recue), pas un incident, et il doit le rester.
+        L'envoi reste conditionne a `m.etape = d.etape + 1`, donc un message
+        deja parti ne peut pas etre reexpedie par ce biais.
+        """
+        sql = ("UPDATE messages SET statut = 'valide', erreur = '' "
+               "WHERE statut = 'erreur'")
+        params: list = []
+        if campagne_id is not None:
+            sql += (" AND destinataire_id IN (SELECT id FROM destinataires"
+                    " WHERE campagne_id = ?)")
+            params.append(campagne_id)
+        cur = self.conn.execute(sql, params)
+        self.conn.commit()
+        repris = int(cur.rowcount)
+        if repris:
+            self.journaliser("messages_repris", str(campagne_id or "toutes"),
+                             {"repris": repris})
+        return repris
+
     def marquer_envoye(self, message_id: int, smtp_id: str, horodat: str) -> None:
         self.conn.execute(
             "UPDATE messages SET statut = 'envoye', message_id = ?, envoye_le = ?,"
