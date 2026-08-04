@@ -24,9 +24,9 @@ from ..config import (CHEMIN_BASE, CHEMIN_LEADS, CHEMIN_OPPOSITION,
                       CHEMIN_REGLAGES, DOSSIER_BOITE_TEST, Reglages,
                       charger_tous_les_secrets)
 from ..conformite import ListeOpposition, fenetre_ouverte, verifier_message
-from ..models import Campagne, Variante
+from ..models import Campagne, Variante, analyser_fermetures
 from ..redaction import client_par_defaut
-from ..sequence import horodat, maintenant_utc
+from ..sequence import fermeture_en_cours, horodat, maintenant_utc, reouverture
 from ..storage import Base
 
 DOSSIER = Path(__file__).resolve().parent
@@ -145,14 +145,18 @@ def formulaire_campagne(requete: Request, info: str = ""):
 def creer_campagne(nom: str = Form(...), segment: str = Form(""),
                    proposition: str = Form(""), objectif: str = Form(""),
                    consignes: str = Form(""), relances: str = Form("3,7"),
-                   quota_jour: int = Form(0)):
+                   quota_jour: int = Form(0), fermetures: str = Form("")):
     base = _base()
     try:
+        erreurs = analyser_fermetures(fermetures)[1]
+        if erreurs:
+            return _retour("/campagnes/nouvelle", erreurs[0])
         campagne = Campagne(nom=nom.strip(), segment=segment.strip(),
                             proposition=proposition.strip(),
                             objectif=objectif.strip(), consignes=consignes.strip(),
                             relances=relances.strip(),   # vide = aucune relance
-                            quota_jour=int(quota_jour or 0))
+                            quota_jour=int(quota_jour or 0),
+                            fermetures=fermetures.strip())
         identifiant = base.creer_campagne(campagne)
         campagne.id = identifiant
         boucle.preparer_variantes(base, campagne)
@@ -188,7 +192,34 @@ def voir_campagne(requete: Request, campagne_id: int, info: str = "",
             "filtre": filtre,
             "chemin_leads": str(CHEMIN_LEADS),
             "leads_presents": CHEMIN_LEADS.exists(),
+            "reprise_fermeture": _reprise_fermeture(campagne),
         })
+    finally:
+        base.fermer()
+
+
+def _reprise_fermeture(campagne: Campagne) -> str:
+    """Date de reouverture si la campagne est fermee maintenant, sinon ''."""
+    quand = maintenant_utc()
+    en_cours = fermeture_en_cours(campagne, quand)
+    if en_cours is None:
+        return ""
+    return reouverture(quand, *en_cours).date().isoformat()
+
+
+@app.post("/campagnes/{campagne_id}/fermetures")
+def changer_fermetures(campagne_id: int, fermetures: str = Form("")):
+    base = _base()
+    try:
+        erreurs = analyser_fermetures(fermetures)[1]
+        if erreurs:
+            return _retour(f"/campagnes/{campagne_id}", erreurs[0])
+        ancienne = base.campagne(campagne_id)
+        base.maj_campagne(campagne_id, fermetures=fermetures.strip())
+        base.journaliser("campagne_fermetures", str(campagne_id),
+                         {"avant": ancienne.fermetures if ancienne else "",
+                          "apres": fermetures.strip()})
+        return _retour(f"/campagnes/{campagne_id}", "fermetures enregistrees")
     finally:
         base.fermer()
 

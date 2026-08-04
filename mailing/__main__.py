@@ -20,8 +20,9 @@ from .config import (CHEMIN_BASE, CHEMIN_LEADS, CHEMIN_OPPOSITION,
                      charger_tous_les_secrets)
 from .conformite import ListeOpposition
 from .envoi import fabriquer
-from .models import Campagne
+from .models import Campagne, analyser_fermetures
 from .redaction import client_par_defaut
+from .sequence import fermeture_en_cours, maintenant_utc, reouverture
 from .storage import Base
 
 
@@ -84,15 +85,61 @@ def cmd_reponses(args) -> int:
 def cmd_campagne(args) -> int:
     """Cree une campagne sans passer par l'interface (tache planifiee, script)."""
     base, _ = _contexte()
+    fermetures = args.fermetures.strip()
+    erreurs = analyser_fermetures(fermetures)[1]
+    if erreurs:
+        for erreur in erreurs:
+            print(erreur, file=sys.stderr)
+        return 1
     campagne = Campagne(nom=args.nom.strip(), segment=args.segment.strip(),
                         proposition=args.proposition.strip(),
                         objectif=args.objectif.strip(),
                         consignes=args.consignes.strip(),
                         relances=args.relances.strip() or "3,7",
-                        quota_jour=args.quota_jour)
+                        quota_jour=args.quota_jour,
+                        fermetures=fermetures)
     campagne.id = base.creer_campagne(campagne)
     boucle.preparer_variantes(base, campagne)
     print(f"campagne {campagne.id} creee : {campagne.nom}")
+    return 0
+
+
+def cmd_fermetures(args) -> int:
+    """Lit ou change les periodes de fermeture d'une campagne.
+
+    Sans `--valeur`, affiche l'etat courant. Ne touche jamais aux echeances deja
+    programmees : elles ont ete calculees avec les fermetures du moment, et les
+    recalculer en masse deplacerait des relances reglees a la main. La nouvelle
+    valeur s'applique aux envois et aux echeances a venir.
+    """
+    base, _ = _contexte()
+    campagne = base.campagne(args.campagne)
+    if campagne is None:
+        print("campagne introuvable", file=sys.stderr)
+        return 1
+
+    if args.valeur is not None:
+        valeur = args.valeur.strip()
+        erreurs = analyser_fermetures(valeur)[1]
+        if erreurs:
+            for erreur in erreurs:
+                print(erreur, file=sys.stderr)
+            return 1
+        base.maj_campagne(campagne.id, fermetures=valeur)
+        base.journaliser("campagne_fermetures", str(campagne.id),
+                         {"avant": campagne.fermetures, "apres": valeur})
+        campagne = base.campagne(args.campagne)
+
+    maintenant = maintenant_utc()
+    en_cours = fermeture_en_cours(campagne, maintenant)
+    print(f"[{campagne.id}] {campagne.nom}")
+    print(f"  fermetures : {campagne.fermetures or 'aucune'}")
+    if en_cours is None:
+        print("  etat       : ouverte, les envois passent")
+    else:
+        reprise = reouverture(maintenant, *en_cours)
+        print(f"  etat       : FERMEE, aucun envoi ni brouillon "
+              f"jusqu'au {reprise.date().isoformat()}")
     return 0
 
 
@@ -140,8 +187,17 @@ def cmd_etat(args) -> int:
     print(f"fournisseur     : {reglages.fournisseur}")
     manques = reglages.manques()
     print(f"manques         : {', '.join(manques) if manques else 'aucun'}")
+    maintenant = maintenant_utc()
     for c in base.campagnes():
-        print(f"  [{c.id}] {c.nom} ({c.statut}) : {base.stats_campagne(c.id)}")
+        etat = c.statut
+        # La fermeture s'affiche a cote du statut : c'est la premiere chose que
+        # la routine du matin doit voir, sinon elle conclut a tort que le lot
+        # n'est pas parti a cause d'un incident.
+        en_cours = fermeture_en_cours(c, maintenant)
+        if en_cours is not None:
+            etat += (", FERMEE jusqu'au "
+                     f"{reouverture(maintenant, *en_cours).date().isoformat()}")
+        print(f"  [{c.id}] {c.nom} ({etat}) : {base.stats_campagne(c.id)}")
     return 0
 
 
@@ -163,7 +219,17 @@ def principal(argv=None) -> int:
     p.add_argument("--consignes", default="")
     p.add_argument("--relances", default="3,7", help="jours entre relances")
     p.add_argument("--quota-jour", type=int, default=0, help="0 = quota global")
+    p.add_argument("--fermetures", default="",
+                   help="periodes ou le segment ne lit pas, ex: 08-01:08-24")
     p.set_defaults(fonction=cmd_campagne)
+
+    p = sous.add_parser("fermetures",
+                        help="lit ou change les fermetures d'une campagne")
+    p.add_argument("campagne", type=int)
+    p.add_argument("--valeur", default=None,
+                   help="MM-JJ:MM-JJ separes par des virgules, "
+                        "\"\" pour retirer toute fermeture")
+    p.set_defaults(fonction=cmd_fermetures)
 
     p = sous.add_parser("importer", help="tire des destinataires depuis leadgen")
     p.add_argument("campagne", type=int)

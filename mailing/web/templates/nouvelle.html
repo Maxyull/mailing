@@ -29,8 +29,17 @@ n'ont pas le meme probleme, les melanger produit un message tiede pour tout le m
         <input id="relances" name="relances" value="3,7"></div>
       <div><label for="quota_jour">Quota propre a la campagne (0 = quota global)</label>
         <input id="quota_jour" name="quota_jour" type="number" value="0" min="0"></div>
+    </div>
+    <div class="rangee">
+      <div><label for="fermetures">Fermetures du segment (vide = aucune)</label>
+        <input id="fermetures" name="fermetures" placeholder="08-01:08-24"></div>
       <button class="primaire" type="submit">Creer</button>
     </div>
+    <p class="mini doux">Periodes ou le segment ne lit pas ses courriels, au format
+       <code>MM-JJ:MM-JJ</code> separees par des virgules, reprises chaque annee.
+       Pendant une fermeture, la campagne n'ecrit aucun brouillon et n'envoie rien,
+       et les relances qui tombaient dedans sont repoussees apres. La borne de fin
+       est incluse : <code>08-01:08-24</code> rouvre le 25 aout.</p>
   </form>
 </div>
 

@@ -121,6 +121,64 @@ def test_reprendre_sans_rien_a_reprendre(cli_isole, capsys):
     assert "'repris': 0" in capsys.readouterr().out
 
 
+def test_fermetures_a_la_creation(cli_isole, capsys):
+    assert cli.principal(["campagne", "Notaires", "--fermetures",
+                          "08-01:08-24"]) == 0
+    capsys.readouterr()
+    base = Base(cli_isole)
+    assert base.campagne(1).fermetures == "08-01:08-24"
+    base.fermer()
+
+
+def test_fermetures_illisibles_refusees_a_la_creation(cli_isole, capsys):
+    """Une valeur fausse ne doit pas creer une campagne qui ne ferme rien."""
+    assert cli.principal(["campagne", "Notaires", "--fermetures", "aout"]) == 1
+    assert "format attendu" in capsys.readouterr().err
+    base = Base(cli_isole)
+    assert base.campagnes() == []
+    base.fermer()
+
+
+def test_fermetures_lecture_puis_ecriture(cli_isole, capsys):
+    cli.principal(["campagne", "Test"])
+    capsys.readouterr()
+
+    assert cli.principal(["fermetures", "1"]) == 0
+    assert "aucune" in capsys.readouterr().out
+
+    assert cli.principal(["fermetures", "1", "--valeur", "08-01:08-24"]) == 0
+    assert "08-01:08-24" in capsys.readouterr().out
+
+    base = Base(cli_isole)
+    assert base.campagne(1).fermetures == "08-01:08-24"
+    base.fermer()
+
+
+def test_fermetures_valeur_illisible_ne_remplace_rien(cli_isole, capsys):
+    cli.principal(["campagne", "Test", "--fermetures", "08-01:08-24"])
+    capsys.readouterr()
+    assert cli.principal(["fermetures", "1", "--valeur", "n'importe quoi"]) == 1
+    assert "format attendu" in capsys.readouterr().err
+
+    base = Base(cli_isole)
+    assert base.campagne(1).fermetures == "08-01:08-24"   # inchange
+    base.fermer()
+
+
+def test_fermetures_se_retirent_avec_une_chaine_vide(cli_isole, capsys):
+    cli.principal(["campagne", "Test", "--fermetures", "08-01:08-24"])
+    capsys.readouterr()
+    assert cli.principal(["fermetures", "1", "--valeur", ""]) == 0
+    base = Base(cli_isole)
+    assert base.campagne(1).fermetures == ""
+    base.fermer()
+
+
+def test_fermetures_sur_campagne_inconnue(cli_isole, capsys):
+    assert cli.principal(["fermetures", "42"]) == 1
+    assert "introuvable" in capsys.readouterr().err
+
+
 def test_base_de_leads_absente(cli_isole, tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(cli, "CHEMIN_LEADS", tmp_path / "nulle-part.db")
     cli.principal(["campagne", "Test"])

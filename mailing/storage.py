@@ -25,6 +25,7 @@ CREATE TABLE IF NOT EXISTS campagnes (
     relances    TEXT DEFAULT '3,7',
     quota_jour  INTEGER DEFAULT 0,
     statut      TEXT DEFAULT 'brouillon',
+    fermetures  TEXT DEFAULT '',
     cree_le     TEXT
 );
 
@@ -108,6 +109,7 @@ CREATE UNIQUE INDEX IF NOT EXISTS idx_reponse_uid ON reponses(imap_uid)
 # Colonnes ajoutees apres la premiere version : appliquees par ALTER TABLE.
 # `CREATE TABLE IF NOT EXISTS` ne modifie pas une table deja creee.
 COLONNES_AJOUTEES: dict[str, dict[str, str]] = {
+    "campagnes": {"fermetures": "TEXT DEFAULT ''"},
     "messages": {},
     "destinataires": {},
     "reponses": {},
@@ -153,10 +155,10 @@ class Base:
         cur = self.conn.execute(
             """INSERT INTO campagnes
                (nom, segment, proposition, objectif, consignes, relances,
-                quota_jour, statut, cree_le)
-               VALUES (?,?,?,?,?,?,?,?,?)""",
+                quota_jour, statut, fermetures, cree_le)
+               VALUES (?,?,?,?,?,?,?,?,?,?)""",
             (c.nom, c.segment, c.proposition, c.objectif, c.consignes,
-             c.relances, c.quota_jour, c.statut, maintenant()),
+             c.relances, c.quota_jour, c.statut, c.fermetures, maintenant()),
         )
         self.conn.commit()
         c.id = int(cur.lastrowid)
@@ -184,11 +186,12 @@ class Base:
             # ici rendait deux relances a une campagne qui n'en voulait aucune.
             relances=l["relances"] if l["relances"] is not None else "3,7",
             quota_jour=l["quota_jour"] or 0, statut=l["statut"] or "brouillon",
+            fermetures=l["fermetures"] or "",
         )
 
     def maj_campagne(self, campagne_id: int, **champs) -> None:
         autorises = {"nom", "segment", "proposition", "objectif", "consignes",
-                     "relances", "quota_jour", "statut"}
+                     "relances", "quota_jour", "statut", "fermetures"}
         champs = {k: v for k, v in champs.items() if k in autorises}
         if not champs:
             return
