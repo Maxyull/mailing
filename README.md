@@ -1,5 +1,10 @@
 # mailing
 
+[![Licence MIT](https://img.shields.io/badge/licence-MIT-yellow.svg)](LICENSE)
+[![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
+[![Texte brut, sans pixel](https://img.shields.io/badge/envoi-texte%20brut%2C%20sans%20pixel-4c9a2a)](#ce-qui-est-verrouillé-dans-le-code)
+[![Paire : leadgen](https://img.shields.io/badge/paire-leadgen-181717?logo=github&logoColor=white)](https://github.com/Maxyull/leadgen)
+
 **Écrire, envoyer et suivre une campagne de prospection par courriel, sans se
 mettre hors la loi ni se faire classer en spam.**
 
