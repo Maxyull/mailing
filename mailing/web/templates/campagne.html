@@ -30,6 +30,25 @@
     </form>
   </div>
   <p class="mini doux">Rien ne part tant que la campagne n'est pas <strong>active</strong>.</p>
+
+  <form method="post" action="/campagnes/{{ campagne.id }}/fermetures">
+    <div class="rangee">
+      <div><label for="fermetures">Fermetures du segment (MM-JJ:MM-JJ, vide = aucune)</label>
+        <input id="fermetures" name="fermetures" value="{{ campagne.fermetures }}"
+               placeholder="08-01:08-24"></div>
+      <button type="submit">Enregistrer</button>
+    </div>
+  </form>
+  {% if reprise_fermeture %}
+  <p class="mini"><strong>Campagne fermee aujourd'hui.</strong> Aucun brouillon
+     ni envoi jusqu'au {{ reprise_fermeture }}. Les echeances qui tombaient dans
+     la periode sont repoussees apres.</p>
+  {% else %}
+  <p class="mini doux">Periodes ou le segment ne lit pas ses courriels, reprises
+     chaque annee. La borne de fin est <strong>incluse</strong> : <code>08-01:08-24</code>
+     rouvre le 25 aout. Pour eviter aussi le jour de retour de conges, allongez
+     simplement la fin.</p>
+  {% endif %}
 </div>
 
 <h2>1. Importer des destinataires</h2>

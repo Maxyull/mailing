@@ -28,6 +28,39 @@ def _creer_campagne(client) -> int:
     return int(reponse.headers["location"].split("/campagnes/")[1].split("?")[0])
 
 
+def test_fermetures_enregistrees_depuis_la_page_campagne(client, tmp_path):
+    from mailing.storage import Base
+
+    identifiant = _creer_campagne(client)
+    reponse = client.post(f"/campagnes/{identifiant}/fermetures",
+                          data={"fermetures": "08-01:08-24"},
+                          follow_redirects=False)
+    assert reponse.status_code == 303
+
+    base = Base(tmp_path / "mailing.db")
+    assert base.campagne(identifiant).fermetures == "08-01:08-24"
+    base.fermer()
+
+    page = client.get(f"/campagnes/{identifiant}")
+    assert "08-01:08-24" in page.text
+
+
+def test_fermetures_illisibles_refusees_par_l_interface(client, tmp_path):
+    from mailing.storage import Base
+
+    identifiant = _creer_campagne(client)
+    reponse = client.post(f"/campagnes/{identifiant}/fermetures",
+                          data={"fermetures": "cet ete"},
+                          follow_redirects=False)
+    assert reponse.status_code == 303
+    assert "format%20attendu" in reponse.headers["location"] \
+        or "format attendu" in reponse.headers["location"]
+
+    base = Base(tmp_path / "mailing.db")
+    assert base.campagne(identifiant).fermetures == ""     # rien n'a ete ecrit
+    base.fermer()
+
+
 def test_accueil_affiche_l_etat(client):
     page = client.get("/")
     assert page.status_code == 200

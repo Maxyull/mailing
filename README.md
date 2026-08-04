@@ -64,6 +64,8 @@ Pas des recommandations, des refus.
 - **Les boîtes techniques** (`postmaster@`, `noreply@`, `abuse@`) ne sont jamais
   contactées.
 - **Quota quotidien, fenêtre horaire ouvrée, verrou anti-double-envoi.**
+- **Pendant une fermeture déclarée par la campagne, rien n'est rédigé ni
+  envoyé**, y compris un premier contact déjà validé.
 - **Transport `console` par défaut** : rien ne part tant que vous n'avez pas
   configuré l'envoi, et toute configuration incomplète y retombe.
 
@@ -170,6 +172,50 @@ Une adresse neuve qui envoie beaucoup part en spam.
 Le quota est **global**, partagé entre les campagnes actives. Une campagne peut
 avoir son propre plafond en plus, jamais un plafond supérieur.
 
+### Quand le segment n'est pas là
+
+Un cabinet français ferme trois semaines en août. Un message envoyé pendant ce
+temps n'abîme rien, il attend, mais il arrive sous la pile du retour de congés et
+ne sera jamais lu. C'est un envoi perdu, et il consomme le quota d'une boîte
+qu'on monte en charge lentement.
+
+Chaque campagne déclare donc ses périodes de fermeture, dans le champ
+`fermetures` : des intervalles `MM-JJ:MM-JJ` séparés par des virgules.
+
+```bash
+python -m mailing fermetures 1                              # afficher
+python -m mailing fermetures 1 --valeur "08-01:08-24"       # août
+python -m mailing fermetures 1 --valeur "08-01:08-24,12-20:01-05"
+python -m mailing fermetures 1 --valeur ""                  # retirer
+```
+
+Trois choses à savoir :
+
+- **Les périodes sont annuelles**, elles se réappliquent chaque année sans
+  qu'on ait à rééditer la campagne. Le phénomène l'est aussi. Une date absolue
+  deviendrait un réglage mort qui cesse de s'appliquer sans le dire.
+- **La borne de fin est incluse** : `08-01:08-24` rouvre le **25 août**. C'est ce
+  qui permet d'écrire « évite aussi le lundi de retour de congés » en allongeant
+  la fin, plutôt que d'avoir une règle cachée dans le moteur.
+- Une période peut franchir le 1er janvier (`12-20:01-05`).
+
+Pendant une fermeture, deux choses se produisent, et il faut les deux :
+
+| | Ce que ça couvre |
+|---|---|
+| Aucun brouillon n'est rédigé, aucun message n'est envoyé | le **premier contact**, dont l'échéance est vide et donc toujours due |
+| Les échéances de relance sont repoussées juste après la période | les **relances**, y compris le report de sept jours après une absence du bureau |
+
+La première garde est indispensable : sans elle, tout le stock déjà validé
+partirait pendant la fermeture, puisqu'un premier contact n'a pas d'échéance à
+repousser. `python -m mailing etat` affiche `FERMEE jusqu'au ...` à côté du
+statut, et un lot bloqué rend `fermeture: True`.
+
+Changer les fermetures ne recalcule pas les échéances déjà programmées : elles
+ont été calculées avec les fermetures du moment, et les déplacer en masse
+bougerait des relances réglées à la main. La garde d'envoi les retient de toute
+façon.
+
 ---
 
 ## Le parcours, dans l'ordre
@@ -201,6 +247,7 @@ python -m mailing rediger 1
 python -m mailing envoyer 1 --limite 10
 python -m mailing reponses --jours 14
 python -m mailing reprendre 1        # sans numéro : toutes les campagnes
+python -m mailing fermetures 1 --valeur "08-01:08-24"
 ```
 
 `routine-quotidienne.py` enchaîne la préparation des relances et le relevé des

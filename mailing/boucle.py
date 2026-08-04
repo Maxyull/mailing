@@ -17,7 +17,8 @@ from . import variantes as ab
 from .conformite import ListeOpposition, fenetre_ouverte, verifier_message
 from .models import Campagne, Message, Variante
 from .redaction import rediger
-from .sequence import apres_envoi, horodat, maintenant_utc
+from .sequence import (apres_envoi, fermeture_en_cours, horodat, maintenant_utc,
+                       reouverture)
 from .storage import Base
 
 # Un seul envoi a la fois : deux lots simultanes doubleraient le quota du jour
@@ -44,13 +45,26 @@ def rediger_lot(base: Base, reglages, campagne: Campagne, opposition: ListeOppos
     """Ecrit les brouillons dus. Ne touche a rien d'autre."""
     quand = quand or maintenant_utc()
     alea = alea or random.Random()
+
+    # Rien a ecrire pendant une fermeture : un brouillon redige maintenant
+    # passerait la relecture humaine, puis serait retenu des semaines par la
+    # garde d'envoi. Autant ne pas produire du travail qui dort.
+    fermeture = fermeture_en_cours(campagne, quand)
+    if fermeture is not None:
+        bilan = {"rediges": 0, "ia": 0, "gabarit": 0, "ecartes": 0,
+                 "fermeture": True,
+                 "reprise_le": horodat(reouverture(quand, *fermeture))[:10]}
+        base.journaliser("redaction_lot", f"campagne {campagne.id}", bilan)
+        return bilan
+
     preparer_variantes(base, campagne)
     assignations = base.assignations_variantes(campagne.id)
     stats = {}
     for ligne in base.stats_variantes(campagne.id):
         stats[ligne["id"]] = dict(ligne,
                                   assignes=assignations.get(ligne["id"], 0))
-    bilan = {"rediges": 0, "ia": 0, "gabarit": 0, "ecartes": 0}
+    bilan = {"rediges": 0, "ia": 0, "gabarit": 0, "ecartes": 0,
+             "fermeture": False}
 
     for dest in base.a_rediger(campagne.id, campagne.nb_etapes,
                                horodat(quand), limite):
@@ -112,7 +126,8 @@ def envoyer_lot(base: Base, reglages, expediteur: transport.Expediteur,
     quand = quand or maintenant_utc()
     alea = alea or random.Random()
     bilan = {"envoyes": 0, "bloques": 0, "erreurs": 0, "ecartes": 0,
-             "quota_atteint": False, "hors_fenetre": False, "details": []}
+             "quota_atteint": False, "hors_fenetre": False, "fermeture": False,
+             "ignores_fermeture": 0, "details": []}
 
     if not ignorer_fenetre and not fenetre_ouverte(quand.astimezone(), reglages):
         bilan["hors_fenetre"] = True
@@ -123,6 +138,18 @@ def envoyer_lot(base: Base, reglages, expediteur: transport.Expediteur,
         return bilan
     try:
         campagne = base.campagne(campagne_id) if campagne_id else None
+
+        # Campagne visee nommement et fermee : on le dit clairement plutot que
+        # de consommer un lot pour rien.
+        if campagne is not None:
+            fermeture = fermeture_en_cours(campagne, quand)
+            if fermeture is not None:
+                reprise = horodat(reouverture(quand, *fermeture))[:10]
+                bilan["fermeture"] = True
+                bilan["details"].append(
+                    f"campagne fermee, reprise le {reprise}")
+                return bilan
+
         restant = quota_restant(base, reglages, campagne, quand)
         if restant <= 0:
             bilan["quota_atteint"] = True
@@ -133,6 +160,15 @@ def envoyer_lot(base: Base, reglages, expediteur: transport.Expediteur,
         for i, ligne in enumerate(lignes):
             dest = base.destinataire(ligne["destinataire_id"])
             campagne_ligne = campagne or base.campagne(dest.campagne_id)
+
+            # Sans campagne visee, le lot melange les campagnes : la fermeture
+            # se verifie alors message par message. Sans ca, un envoi global
+            # traverserait la fermeture que l'envoi cible respecte.
+            if (campagne_ligne is not None
+                    and fermeture_en_cours(campagne_ligne, quand) is not None):
+                bilan["fermeture"] = True
+                bilan["ignores_fermeture"] += 1
+                continue
 
             if opposition.contient(dest.email):
                 base.arreter_sequence(dest.id, "desinscrit", "liste d'opposition")
