@@ -94,9 +94,30 @@ def objets_par_defaut(nom_campagne: str, proposition: str, etape: int) -> list[s
     que des amorces, l'interface invite a en ajouter des vrais, ecrits pour le
     segment vise. On ne fabrique jamais un objet en tronquant la proposition :
     ca produit des phrases coupees au milieu.
+
+    Pourquoi huit et pas trois : les filtres anti-pourriel regardent l'objet
+    avant le corps. Avec trois amorces, un lot de 55 messages partait avec 31
+    fois « Une question » depuis une boite neuve, ce qui est le motif le plus
+    reperable du lot alors meme que les 55 corps etaient tous differents.
+    `choisir` remplit d'abord chaque variante jusqu'a MIN_ESSAIS, donc allonger
+    la liste repartit le lot au lieu de le concentrer.
     """
     if etape <= 1:
-        return ["Une question", "Question rapide", "Un mot au sujet de vos dossiers"]
+        return [
+            "Une question",
+            "Question rapide",
+            "Un mot au sujet de vos dossiers",
+            "Une question sur vos documents",
+            "Un point à vous soumettre",
+            "À propos de vos dossiers",
+            "Une question de méthode",
+            "Un mot, sans urgence",
+        ]
     if etape == 2:
-        return ["Je remonte mon message", "Une relance rapide"]
-    return ["Dernier message"]
+        return [
+            "Je remonte mon message",
+            "Une relance rapide",
+            "Suite à mon message",
+            "Un mot de rappel",
+        ]
+    return ["Dernier message", "Je clos de mon côté"]

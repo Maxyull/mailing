@@ -31,6 +31,9 @@ explicitement dans la fiche. Tu ne le devines ni du métier ni de la ville.
 message est signé par une seule personne.
 - Le message commence par « Bonjour, » seul sur sa première ligne. Tu ne connais \
 pas le nom de la personne, tu n'inventes pas de destinataire.
+- INTERDIT d'ouvrir sur une formule d'introduction toute faite : « Je me permets \
+de vous contacter », « Je me permets de vous écrire », « Je vous contacte car ». \
+Tu entres directement dans le sujet, dès la première phrase.
 - Tu t'adresses au destinataire (vous) ; tu ne décris pas ce qu'il fait de toi.
 - Pas de flatterie ("j'admire votre travail"), pas de superlatif, pas de \
 promesse de résultat chiffrée.
@@ -56,6 +59,39 @@ CONSIGNE_ETAPE = {
        "message, laisser la porte ouverte, ne rien demander d'autre qu'un oui "
        "ou un non.",
 }
+
+
+# Interdire la formule d'introduction ne suffit pas : prive de « Je me permets
+# de vous contacter », le modele se rabat sur une autre tournure unique et le
+# lot reste uniforme. Ce qui varie vraiment, c'est l'angle d'attaque, alors on
+# en impose un different par destinataire. Le tirage est deterministe (rotation
+# sur l'identifiant) : le lot est reparti a coup sur, et les tests restent
+# reproductibles.
+OUVERTURES = [
+    "Ouvre sur ce que tu as lu sur leur site, puis enchaîne sur la raison de "
+    "ton message.",
+    "Ouvre directement sur la raison de ton message, en une phrase, sans aucun "
+    "préambule.",
+    "Ouvre sur une question courte à propos de leur pratique, puis explique "
+    "pourquoi tu la poses.",
+    "Ouvre sur le constat général qui t'a amené à écrire, puis relie-le à leur "
+    "structure.",
+    "Ouvre en nommant le sujet de la fiche qui t'a fait écrire, sans détour.",
+    "Ouvre sur ce que tu fais, en une phrase, puis sur ce qui te fait penser à "
+    "eux en particulier.",
+]
+
+
+def _cle_rotation(d: Destinataire) -> int:
+    """Identifiant si connu, sinon l'adresse : jamais `hash`, qui varie d'un
+    processus a l'autre et rendrait la redaction non reproductible."""
+    if d.id is not None:
+        return int(d.id)
+    return sum((d.email or "").encode("utf-8"))
+
+
+def ouverture_pour(d: Destinataire) -> str:
+    return OUVERTURES[_cle_rotation(d) % len(OUVERTURES)]
 
 
 class ClientIA(Protocol):
@@ -227,11 +263,41 @@ def _invite(d: Destinataire, c: Campagne, etape: int, reglages) -> str:
         f"Consignes de la campagne : {c.consignes}" if c.consignes else "",
         "",
         CONSIGNE_ETAPE.get(etape, CONSIGNE_ETAPE[3]),
+        # Seulement au premier contact : les consignes de relance prescrivent
+        # deja leur propre ouverture (« rappeler le premier message en une
+        # ligne »), deux consignes d'ouverture se contrediraient.
+        ouverture_pour(d) if etape <= 1 else "",
     ]
     return "\n".join(m for m in morceaux if m != "")
 
 
 MARQUEURS_INTERDITS = re.compile(r"\{\{.*?\}\}|\[[A-Za-zÀ-ÿ ]{2,20}\]|\bXXX\b")
+
+# Derniere ligne de defense sur l'ouverture : le modele reutilise la formule
+# interdite malgre la consigne (constate sur 55 messages sur 55). Quand elle est
+# suivie de « car », elle s'enleve sans rien perdre du sens : « ... car votre
+# cabinet met en avant X » -> « Votre cabinet met en avant X ». Les autres
+# tournures sont laissees intactes : « Je me permets de vous contacter au sujet
+# de X. » ampute donnerait une phrase sans verbe.
+FORMULE_INTRO = re.compile(
+    r"^je me permets de vous (?:contacter|[ée]crire)\s+(?:car|parce que)\s+",
+    flags=re.IGNORECASE)
+SALUTATION = re.compile(r"^(bonjour|bonsoir|madame|monsieur|maitre|maître)",
+                        flags=re.IGNORECASE)
+
+
+def sans_formule_intro(texte: str) -> str:
+    """Retire la formule d'introduction de la premiere ligne qui en porte une."""
+    lignes = texte.split("\n")
+    for i, ligne in enumerate(lignes):
+        depouille = ligne.strip()
+        if not depouille or SALUTATION.match(depouille):
+            continue
+        degage = FORMULE_INTRO.sub("", depouille)
+        if degage and degage != depouille:
+            lignes[i] = degage[0].upper() + degage[1:]
+        break                       # une seule ouverture par message
+    return "\n".join(lignes)
 
 
 def nettoyer(texte: str, max_mots: int) -> str:
@@ -253,9 +319,9 @@ def nettoyer(texte: str, max_mots: int) -> str:
     # Un modele oublie regulierement la salutation malgre la consigne. Un
     # courriel qui commence par « Je me permets de vous contacter » se lit
     # comme un publipostage : on la remet, c'est deterministe.
-    if texte and not re.match(r"^\s*(bonjour|bonsoir|madame|monsieur|maitre|maître)",
-                              texte, flags=re.IGNORECASE):
+    if texte and not SALUTATION.match(texte.lstrip()):
         texte = "Bonjour,\n\n" + texte
+    texte = sans_formule_intro(texte)
     mots = texte.split()
     if len(mots) > max_mots + 60:      # garde-fou, pas une troncature normale
         texte = " ".join(mots[:max_mots + 60]) + "..."
