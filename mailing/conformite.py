@@ -223,6 +223,31 @@ def _normaliser_metier(texte: str) -> str:
     return " ".join(mots)
 
 
+# Un terme du vocabulaire est un *radical*, pas un mot fini : « penal » doit
+# reconnaitre « penales », « prud'hom » reconnaitre « prud'hommes ». Une
+# comparaison par sous-chaine nue le faisait, mais elle voyait aussi « fusion »
+# dans « diffusion » et « paie » dans « paiement » : le detecteur alertait sur
+# des mots sans aucun rapport avec un domaine d'activite. Constate le
+# 11/08/2026 sur un message reel (« la diffusion de donnees protegees »).
+#
+# On exige donc un debut de mot, et on ne tolere apres le radical qu'un suffixe
+# court : un accord ou une flexion fait au plus trois lettres en francais
+# (« penal » + « es », « prud'hom » + « mes »). « paiement », qui en ajoute
+# quatre, est ecarte de ce fait.
+#
+# Le compromis est volontairement asymetrique : rater une flexion plus longue
+# ne coute qu'un avertissement en moins, alors qu'une fausse alerte use la
+# relecture humaine, qui est la seule garde qui bloque vraiment.
+MAX_SUFFIXE_FLEXION = 3
+
+_MOTIFS_METIER = {
+    terme: re.compile(
+        r"\b" + re.escape(_normaliser_metier(terme))
+        + r"\w{0,%d}\b" % MAX_SUFFIXE_FLEXION)
+    for terme in VOCABULAIRE_METIER
+}
+
+
 def affirmations_non_fondees(corps: str, fiche: str) -> list[str]:
     """Domaines d'activite affirmes dans le message mais absents de la fiche."""
     corps_n = _normaliser_metier(corps)
@@ -230,7 +255,8 @@ def affirmations_non_fondees(corps: str, fiche: str) -> list[str]:
     trouves: list[str] = []
     for terme in sorted(VOCABULAIRE_METIER, key=len, reverse=True):
         terme_n = _normaliser_metier(terme)
-        if terme_n in corps_n and terme_n not in fiche_n:
+        motif = _MOTIFS_METIER[terme]
+        if motif.search(corps_n) and not motif.search(fiche_n):
             # « immobilier » n'est pas signale en plus de « droit immobilier »
             if not any(terme_n in _normaliser_metier(d) for d in trouves):
                 trouves.append(terme)
