@@ -1,7 +1,9 @@
 from mailing.conformite import MARQUEUR_DESINSCRIPTION, verifier_message
 from mailing.models import Destinataire
-from mailing.redaction import (contexte, elider, nettoyer, presentable, rediger,
-                               rediger_gabarit, signaux_lisibles)
+from mailing.redaction import (OUVERTURES, contexte, elider, nettoyer,
+                               ouverture_pour, presentable, rediger,
+                               rediger_gabarit, sans_formule_intro,
+                               signaux_lisibles)
 
 
 def test_donnees_sirene_en_capitales_remises_en_forme():
@@ -110,6 +112,58 @@ def test_nettoyage_de_ce_que_le_modele_ajoute_parfois():
     assert "**" not in propre
     assert "{{" not in propre
     assert "Titre" in propre
+
+
+def test_formule_d_introduction_retiree_quand_la_phrase_survit():
+    """Constate sur 55 messages sur 55 : le modele ouvre par « Je me permets ».
+
+    La formule ne s'enleve que suivie de « car » / « parce que », la ou la
+    suite est une proposition complete.
+    """
+    propre = nettoyer("Bonjour,\n\nJe me permets de vous contacter car votre "
+                      "cabinet met en avant la confidentialité.", 130)
+    assert "Je me permets" not in propre
+    assert "Votre cabinet met en avant la confidentialité." in propre
+    # variante « écrire », majuscule remise sur un mot accentué
+    assert sans_formule_intro("Je me permets de vous écrire parce que "
+                              "évoquer ce sujet est utile.") == \
+        "Évoquer ce sujet est utile."
+
+
+def test_formule_d_introduction_gardee_quand_la_couper_amputerait_la_phrase():
+    intact = "Je me permets de vous contacter au sujet de vos dossiers."
+    assert sans_formule_intro(intact) == intact
+    # la salutation n'est jamais prise pour l'ouverture
+    propre = nettoyer("Bonjour,\n\nJe me permets de vous contacter car j'ai vu "
+                      "votre site.", 130)
+    assert propre.startswith("Bonjour,\n\nJ'ai vu votre site.")
+
+
+def test_ouverture_tourne_entre_les_destinataires():
+    lot = []
+    for i in range(len(OUVERTURES) * 2):
+        d = Destinataire(campagne_id=1, email=f"c{i}@x.fr")
+        d.id = i + 1
+        lot.append(ouverture_pour(d))
+    assert set(lot) == set(OUVERTURES)          # toutes servies
+    assert lot[0] != lot[1]                      # deux voisins different
+
+
+def test_ouverture_reproductible_sans_identifiant():
+    """Jamais `hash` : il varie d'un processus a l'autre."""
+    d = Destinataire(campagne_id=1, email="contact@x.fr")
+    assert ouverture_pour(d) == ouverture_pour(d)
+    autre = Destinataire(campagne_id=1, email="contact@y.fr")
+    assert ouverture_pour(autre) in OUVERTURES
+
+
+def test_consigne_d_ouverture_transmise_au_premier_contact_seulement(
+        destinataire, campagne, reglages, client_factice):
+    client = client_factice(sortie="Bonjour,\n\n" + "mot " * 30)
+    rediger(destinataire, campagne, 1, reglages, client=client)
+    assert ouverture_pour(destinataire) in client.appels[-1]["message"]
+    rediger(destinataire, campagne, 2, reglages, client=client)
+    assert ouverture_pour(destinataire) not in client.appels[-1]["message"]
 
 
 def test_le_modele_ne_peut_pas_reecrire_le_bloc_legal(destinataire, campagne,

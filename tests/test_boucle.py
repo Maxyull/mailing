@@ -4,6 +4,7 @@ from datetime import timedelta
 from mailing import boucle
 from mailing.envoi import ExpediteurConsole
 from mailing.models import Destinataire
+from mailing.variantes import objets_par_defaut
 
 from conftest import MAINTENANT
 
@@ -37,20 +38,24 @@ def test_un_lot_de_brouillons_repartit_les_objets(base, reglages, campagne,
     objets = []
     for d in base.destinataires(campagne.id):
         objets.extend(m["objet"] for m in base.messages(d.id))
-    assert len(set(objets)) == 3            # les trois objets de l'etape 1
-    assert sorted(objets.count(o) for o in set(objets)) == [2, 2, 2]
+    # moins de brouillons que d'objets disponibles : aucun ne se repete
+    assert len(set(objets)) == 6
+    assert all(objets.count(o) == 1 for o in set(objets))
 
     # deuxieme lot : la repartition tient compte de ce qui existe deja
-    for i in range(6, 9):
+    for i in range(6, 12):
         base.ajouter_destinataire(Destinataire(
             campagne_id=campagne.id, email=f"contact{i}@exemple{i}.fr",
             nom=f"Structure {i}", score=50))
-    boucle.rediger_lot(base, reglages, campagne, opposition, limite=3,
+    boucle.rediger_lot(base, reglages, campagne, opposition, limite=6,
                        alea=random.Random(0), quand=MAINTENANT)
     objets = []
     for d in base.destinataires(campagne.id):
         objets.extend(m["objet"] for m in base.messages(d.id))
-    assert sorted(objets.count(o) for o in set(objets)) == [3, 3, 3]
+    disponibles = objets_par_defaut(campagne.nom, campagne.proposition, 1)
+    comptes = [objets.count(o) for o in disponibles]
+    assert sum(comptes) == 12                    # tout le monde a un objet
+    assert max(comptes) - min(comptes) <= 1      # et le lot reste equilibre
 
 
 def test_redaction_ecarte_les_adresses_en_opposition(base, reglages, campagne,

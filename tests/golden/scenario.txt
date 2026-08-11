@@ -21,9 +21,17 @@ info@cabinet-gamma.fr etape=1 statut=envoye origine=gabarit objet=Un mot au suje
 etape=1 objet=Une question envois=1 reponses=1
 etape=1 objet=Question rapide envois=1 reponses=1
 etape=1 objet=Un mot au sujet de vos dossiers envois=1 reponses=0
+etape=1 objet=Une question sur vos documents envois=0 reponses=0
+etape=1 objet=Un point à vous soumettre envois=0 reponses=0
+etape=1 objet=À propos de vos dossiers envois=0 reponses=0
+etape=1 objet=Une question de méthode envois=0 reponses=0
+etape=1 objet=Un mot, sans urgence envois=0 reponses=0
 etape=2 objet=Je remonte mon message envois=0 reponses=0
 etape=2 objet=Une relance rapide envois=0 reponses=0
+etape=2 objet=Suite à mon message envois=0 reponses=0
+etape=2 objet=Un mot de rappel envois=0 reponses=0
 etape=3 objet=Dernier message envois=0 reponses=0
+etape=3 objet=Je clos de mon côté envois=0 reponses=0
 # reponses
 contact@cabinet-beta.fr categorie=interesse objet=Re: Une question
 contact@etude-alpha.fr categorie=desinscription objet=Re: Une question
