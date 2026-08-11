@@ -30,6 +30,49 @@ def test_message_sans_affirmation_metier_ne_declenche_rien():
     assert affirmations_non_fondees("Bonjour, une question rapide.", "") == []
 
 
+def test_un_terme_metier_cache_dans_un_autre_mot_ne_declenche_rien():
+    """Cas reel du 11/08/2026 : « la diffusion de donnees protegees » alertait
+    sur « fusion », parce que la comparaison se faisait par sous-chaine nue.
+
+    Aucun de ces mots ne parle du metier du destinataire. La fiche est vide
+    pour qu'un declenchement ne puisse venir que du corps.
+    """
+    for phrase in ["Cela limite le risque lie a la diffusion de vos donnees.",
+                   "Une profusion de details inutiles.",
+                   "La confusion est possible.",
+                   "Je reste a votre disposition pour les modalites de paiement."]:
+        assert affirmations_non_fondees(phrase, "") == [], phrase
+
+
+def test_le_radical_reconnait_toujours_ses_flexions():
+    """Le correctif ci-dessus ne doit pas rendre le detecteur sourd : les
+    termes du vocabulaire sont des radicaux, pas des mots finis."""
+    attendus = {
+        "vos dossiers penales": "penal",
+        "votre expertise fiscale": "fiscal",
+        "les questions fiscales": "fiscal",
+        "votre activite immobiliere": "immobilier",
+        "les affaires familiales": "familial",
+        "un conseil prud'homal": "prud'hom",
+        "les prud'hommes de Nantes": "prud'hom",
+        "vos audits annuels": "audit",
+        "les paies mensuelles": "paie",
+        "l'immobilier ancien": "immobilier",      # radical colle a une elision
+    }
+    for phrase, terme in attendus.items():
+        assert affirmations_non_fondees(phrase, "") == [terme], phrase
+
+
+def test_le_terme_reste_couvert_par_la_fiche_malgre_le_resserrage():
+    """Le resserrage s'applique des deux cotes : une fiche qui porte la flexion
+    couvre toujours le radical, sinon on aurait echange un faux positif contre
+    un autre."""
+    assert affirmations_non_fondees("votre pratique fiscale",
+                                    "cabinet fiscalite Nantes") == []
+    assert affirmations_non_fondees("vos dossiers penales",
+                                    "avocats droit penal") == []
+
+
 def test_affirmation_douteuse_avertit_sans_bloquer(reglages):
     corps = assembler("Bonjour,\n\nVotre pratique du droit penal m'interesse.",
                       reglages)
