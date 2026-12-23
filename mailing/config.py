@@ -24,8 +24,21 @@ RACINE_LEADGEN = RACINE.parent / "leadgen"
 CHEMIN_LEADS = RACINE_LEADGEN / "data" / "leads.db"
 CHEMIN_OPPOSITION = RACINE_LEADGEN / "data" / "liste-opposition.txt"
 
+
+def trouver_coffre(racine: Path = RACINE) -> Path:
+    """Le dossier `secrets/` le plus proche en remontant depuis le projet.
+
+    On remonte au lieu de supposer `../secrets` : le projet peut etre range
+    plus ou moins profond sur le poste sans que le chargement casse en silence.
+    """
+    for parent in racine.parents:
+        if (parent / "secrets").is_dir():
+            return parent / "secrets"
+    return racine.parent / "secrets"
+
+
 # Les secrets vivent hors du depot, dans le coffre commun du poste.
-CHEMIN_SECRETS = RACINE.parent / "secrets" / "mailing.env"
+CHEMIN_SECRETS = trouver_coffre() / "mailing.env"
 
 # Un fichier de secrets peut en designer d'autres, quand une cle est deja posee
 # ailleurs sur le poste : recopier un secret dans deux fichiers, c'est en
